@@ -1,25 +1,27 @@
-from enum import Enum
-from kymotools.detect import gauss_1D, get_raw_profile
-from matplotlib.colors import hsv_to_rgb
-from PIL import Image
-from PIL import ImageDraw
-from PIL import ImageFont
-
 import csv
-import kymotools.utils.imageutils as iu
-import imageio.v3 as io
 import math
-import matplotlib.pyplot as plt
-import numpy as np
-import pkg_resources
+import os
 import random
 import re
+from enum import Enum
+from importlib.resources import files
+
+import imageio.v3 as io
+import matplotlib.pyplot as plt
+import numpy as np
 import tifffile
+from matplotlib.colors import hsv_to_rgb
+from PIL import Image, ImageDraw, ImageFont
+
+import kymotools.utils.imageutils as iu
+from kymotools.detect import gauss_1D, get_raw_profile
+from kymotools.kymo import Peak, Track
+
 
 def save_kymo(kymo, output_filename, output_range=None):
     # Getting image from kymo
     image = kymo.get_image()
-            
+
     # Applying range normalisation
     image = iu.apply_normalisation(image, output_range)
 
@@ -29,16 +31,16 @@ def save_kymo(kymo, output_filename, output_range=None):
 
     # Converting output_range to text
     or_str = iu.get_output_range_string(output_range)
-    
+
     # Saving imag
     tifffile.imwrite(
-        output_filename, 
+        output_filename,
         image.astype(np.single),
         resolution=(time_res,spat_res,"MICROMETER"),
         metadata={"OutputRange":or_str}
     )
 
-def read_image(path,channel,x_range=None):
+def read_image(path,channel=0,x_range=None):
     image = io.imread(path)
     if len(image.shape) == 3:
         if image.shape[2] == 3:
@@ -58,16 +60,17 @@ def read_image_calibration(path):
     spatial_units = None
     time_scale = None
     time_units = None
-    
+
     # Checking for Lumicks metadata format
     info = io.immeta(path).get('Info')
-    if 'Comment = {' in info:
+
+    if info is not None and 'Comment = {' in info:
         spatial_pattern = re.compile(r'Pixel size \((.+)\)\":.+([0-9]+\.[0-9]+)[^\r]')
         spatial_match = spatial_pattern.search(info)
         if spatial_match is not None:
             spatial_units = spatial_match[1]
             spatial_scale = float(spatial_match[2])
-            
+
         time_pattern = re.compile(r'Line time \((.+)\)\":.+([0-9]+\.[0-9]+)[^\r]')
         time_match = time_pattern.search(info)
         time_scale = None
@@ -79,12 +82,20 @@ def read_image_calibration(path):
         # Using plain tif calibration
         with tifffile.TiffFile(path) as tif:
             tags = tif.pages[0].tags
-            
-            (time_cal,time_range) = tags.get('XResolution').value
-            time_scale = time_range/time_cal
-            
-            (spatial_cal,spatial_range) = tags.get('YResolution').value
-            spatial_scale = spatial_range/spatial_cal
+
+            x_resolution = tags.get('XResolution')
+            if x_resolution is not None:
+                (time_cal,time_range) = x_resolution.value
+                time_scale = time_range/time_cal
+            else:
+                time_scale = 1
+
+            y_resolution = tags.get('YResolution')
+            if y_resolution is not None:
+                (spatial_cal,spatial_range) = y_resolution.value
+                spatial_scale = spatial_range/spatial_cal
+            else:
+                spatial_scale = 1
 
             ij_meta = tif.imagej_metadata
             if ij_meta is not None:
@@ -92,8 +103,41 @@ def read_image_calibration(path):
                 spatial_units = ij_meta.get('yunit')
                 if spatial_units == '\\u00B5m':
                     spatial_units = "μm"
-        
+
     return(spatial_scale,spatial_units,time_scale,time_units)
+
+def read_track_data(filepath, extra_peak_columns={}, extra_track_columns={}):
+    if not os.path.exists(filepath):
+        return None
+
+    with open(filepath) as file:
+        ID = -1
+        id_pattern = re.compile(r'.+_ID([0-9]+)')
+        id_match = id_pattern.search(filepath)
+        if id_match is not None:
+            ID = id_match[1]
+
+        track = Track(ID)
+        for line in csv.reader(file):
+            # Skipping header
+            try:
+                int(line[0])
+            except:
+                continue
+
+            if len(line) == 0:
+                continue
+
+            peak = Peak(int(line[0]),int(line[1]),float(line[2]),float(line[3]),float(line[4]))
+            for meas,idx in extra_peak_columns.items():
+                peak.measures[meas] = float(line[idx])
+
+            for meas,idx in extra_track_columns.items():
+                track.measures[meas] = float(line[idx])
+
+            track.add_peak(peak)
+
+        return track
 
 def write_change_points(tracks, filepath):
     with open(filepath+".csv", 'w', newline='') as file:
@@ -135,7 +179,7 @@ def write_peak_data(peaks, filepath, extra_columns=None):
             if extra_columns is not None:
                 for column in extra_columns:
                     row.append(peak.measures[column])
-            
+
             writer.writerow(row)
 
         writer.writerow('')
@@ -170,31 +214,33 @@ def create_track_overlay(tracks, image, show_labels=True):
     image_in = image
     image = np.append(image,image_in,axis=2)
     image = np.append(image,image_in,axis=2)
-    
+
     for track in tracks.values():
         # Setting colour to this track with some transparency
         random.seed(track.ID)
-        colour = hsv_to_rgb([random.random(),1,1])   
+        colour = hsv_to_rgb([random.random(),1,1])
 
         # Drawing detected line
         for peak in track.peaks.values():
             image[math.floor(peak.b),math.floor(peak.t),0] = colour[0]*255
             image[math.floor(peak.b),math.floor(peak.t),1] = colour[1]*255
             image[math.floor(peak.b),math.floor(peak.t),2] = colour[2]*255
-    
+
     img = Image.fromarray(image.astype(np.uint8))
 
     if show_labels:
         I1 = ImageDraw.Draw(img)
-        myFont = ImageFont.truetype(pkg_resources.resource_filename('kymotools','resources/fonts/Roboto-Regular.ttf'), 16)
-                
+        font_resource = files("kymotools").joinpath("resources/fonts/Roboto-Regular.ttf")
+        with font_resource.open("rb") as f:
+          myFont = ImageFont.truetype(f, 16)
+
         for track in tracks.values():
             random.seed(track.ID)
-            colour = hsv_to_rgb([random.random(),1,1])   
+            colour = hsv_to_rgb([random.random(),1,1])
 
-            # Adding a label to the centre of each line       
+            # Adding a label to the centre of each line
             cent = list(track.peaks.values())[math.floor(len(track.peaks)/2)]
-            I1.text((cent.t,cent.b), str(track.ID), font=myFont, fill = ((colour[0]*255).astype(np.uint8),(colour[1]*255).astype(np.uint8),(colour[2]*255).astype(np.uint8)))
+            I1.text((cent.t,cent.b-8), str(track.ID), font=myFont, fill = ((colour[0]*255).astype(np.uint8),(colour[1]*255).astype(np.uint8),(colour[2]*255).astype(np.uint8)))
 
     return img
 
@@ -219,13 +265,13 @@ def plot_gauss_for_frame(peaks, frame, image=None, half_t_w=3, vals=None, xg=Non
     # If image was specified, overwrite vals
     if image is not None:
         vals = get_raw_profile(image,frame,half_t_w)
-    
+
     if vals is None:
         print("Please provide either an image or vals for plotting Gaussians")
         return
-    
+
     x = np.arange(len(vals))
-    
+
     match (raw_style):
         case None | "line":
             plt.plot(x,vals,color="black",linewidth=4)
@@ -240,14 +286,14 @@ def plot_gauss_for_frame(peaks, frame, image=None, half_t_w=3, vals=None, xg=Non
             else:
                 g0 = gauss_1D(xg,peak.a,peak.b,peak.c)
                 plt.plot(xg,g0)
-    
+
     plt.xlabel('Position (px)')
     plt.ylabel('Intensity')
     plt.show()
 
-    return fig 
+    return fig
 
 # def plot_inst_msd(peaks):
-#     fig = plt.figure()    
+#     fig = plt.figure()
 
 #     return fig

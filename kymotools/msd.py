@@ -28,7 +28,7 @@ class MSD:
 
     def measure_msd(self):
         # Each peak represents a timepoint, so iterating over each peak pair,
-        # adding their value to the time difference.  For this, storing a count 
+        # adding their value to the time difference.  For this, storing a count
         # per time difference is necessary.
         msd = {}
 
@@ -58,12 +58,12 @@ class MSD:
         self.msd = OrderedDict(sorted(msd.items())) # MSD stored as a dict with frame intervals as keys
 
         return self.msd
-    
+
     def measure_diffusion_coefficient(self, max_dt=50, nonzero_intercept=True):
         # Fitting straight line to first n points of MSD curve
         x = []
         y = []
-        
+
         for [dt,val,count] in self.msd.values():
             if dt > max_dt:
                 break
@@ -73,14 +73,14 @@ class MSD:
 
         if len(y) <= 2:
             return None
-                                
+
         if nonzero_intercept:
             def f(x, A, B):
                 return A*x + B
         else:
             def f(x,A):
                 return A*x
-        
+
         (popt,pcov) = curve_fit(f, x, y)
         perr = np.sqrt(np.diag(pcov))
 
@@ -93,10 +93,10 @@ class MSD:
         self.perr = perr
 
         return (self.d_coeff, self.d_coeff_intercept, self.perr)
-    
+
     def plot(self, show=True, show_fit_if_available=True):
         fig = plt.figure()
-        
+
         x = [] # Main x values
         y = [] # Main y values
         xx = [] # Diffusion coefficient fit x values
@@ -111,7 +111,7 @@ class MSD:
                 yy.append(dt*self.d_coeff*2 + self.d_coeff_intercept)
 
         plt.plot(x,y)
-        
+
         if show_fit_if_available and self.d_coeff is not None:
             plt.plot(xx,yy)
 

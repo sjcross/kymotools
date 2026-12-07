@@ -102,6 +102,9 @@ class Track:
     def get_sigmas(self):
         return [peak.c for peak in self.peaks.values()]
     
+    def get_instantaneous_measure(self, measure):
+        return [peak.measures[measure] for peak in self.peaks.values()]
+    
     def calculate_msd(self,spatial_scale=1,spatial_units="pixels",time_scale=1,time_units="frames",calculate_D=True,max_dt=50,nonzero_intercept=True):
         curr_msd = MSD(self,spatial_scale=spatial_scale,spatial_units=spatial_units,time_scale=time_scale,time_units=time_units)
 
@@ -116,10 +119,10 @@ class Track:
         for peak in self.peaks.values():
             # Get subtrack
             subtrack = self.extract_subtrack(peak.t-half_w,peak.t+half_w)
-
+            
             # Measure MSD
             curr_msd = MSD(subtrack,spatial_scale=spatial_scale,spatial_units=spatial_units,time_scale=time_scale,time_units=time_units)        
-
+            
             if calculate_D:
                 inst_D = curr_msd.measure_diffusion_coefficient(max_dt=max_dt,nonzero_intercept=nonzero_intercept)
 
@@ -170,5 +173,19 @@ class Track:
                 subtrack.add_peak(peak)
 
         return subtrack
-
     
+    def get_peak_before_timepoint(self, t):
+        prev_peak = None
+        prev_peak_t = -1
+        for peak in self.peaks.values():
+            if peak.t < t and peak.t > prev_peak_t:
+                prev_peak = peak
+                prev_peak_t = peak.t
+        
+        return prev_peak
+
+    def get_peak_at_timepoint(self, t):
+        for peak in self.peaks.values():
+            if peak.t == t:
+                return peak
+            
