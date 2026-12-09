@@ -1,6 +1,6 @@
 [project]
 name = "kymotools"
-version = "0.4.11"
+version = "0.4.12"
 authors = [{ name = "Stephen Cross", email = "stephen.cross@bristol.ac.uk" }]
 description = "Scripts for kymograph processing"
 readme = "README.md"
@@ -30,7 +30,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = ["win-64"]
+platforms = ["osx-arm64", "win-64", "linux-64"]
 
 [tool.pixi.pypi-dependencies]
 kymotools = { path = ".", editable = true }

@@ -1,5 +1,5 @@
 {% set name = "kymotools" %}
-{% set version = "0.4.9" %}
+{% set version = "0.4.11" %}
 
 package:
   name: {{ name|lower }}
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/{{ name[0] }}/{{ name }}/kymotools-{{ version }}.tar.gz
-  sha256: a7dc29e7fa64aedf1669ecfb6e9bd9b7696c96da4fa060b21f532dff923c1cf8
+  sha256: bcedb8a65ea8034561ec21917523598920e7de991e13f0c25c6d2b708265db40
 
 build:
   noarch: python
@@ -41,4 +41,4 @@ about:
 
 extra:
   recipe-maintainers:
-    - sjcross
+    - scross01
