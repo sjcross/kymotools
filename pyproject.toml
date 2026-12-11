@@ -1,15 +1,16 @@
 [project]
 name = "kymotools"
-version = "0.4.12"
+version = "0.5.0"
 authors = [{ name = "Stephen Cross", email = "stephen.cross@bristol.ac.uk" }]
 description = "Scripts for kymograph processing"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = [
     "imageio>=2.37.0,<3",
     "matplotlib>=3.0.0",
-    "scipy>=1.0.0",
+    "scipy>=1.18.1,<2",
+    "scipy-stubs>=1.18.1.1,<2",
     "tifffile>=2021.1.8",
     "tqdm>=4.1.0",
 ]
@@ -25,9 +26,14 @@ Homepage = "https://github.com/sjcross/kymotools"
 Issues = "https://github.com/sjcross/kymotools/issues"
 Repository = "https://github.com/sjcross/kymotools.git"
 
+[tool.basedpyright]
+typeCheckingMode = "strict"
+reportMissingParameterType = "warning"
+reportMissingTypeStubs = "warning"
+
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
@@ -37,3 +43,5 @@ platforms = ["osx-arm64", "win-64", "linux-64"]
 kymotools = { path = ".", editable = true }
 
 [tool.pixi.tasks]
+
+[tool.pixi.dependencies]

@@ -1,0 +1,11 @@
+{
+  "lsp": {
+    "basedpyright": {
+      "settings": {
+        "python": {
+          "pythonPath": ".pixi/envs/default/bin/python"
+        }
+      }
+    }
+  }
+}
