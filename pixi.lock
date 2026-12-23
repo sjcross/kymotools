@@ -484,14 +484,14 @@ packages:
 - pypi: ./
   name: kymotools
   version: 0.5.0
-  sha256: cdc572110a1e61528bddcd2720931b34ae371b36f3b85cdc06cf7c36a4cf7df4
+  sha256: 9dd0e136412110546036f64418081873319d920a447f74d42a3546c8c15f2810
   requires_dist:
   - imageio>=2.37.0,<3
   - matplotlib>=3.0.0
   - scipy>=1.18.1,<2
   - scipy-stubs>=1.18.1.1,<2
   - tifffile>=2021.1.8
-  - tqdm>=4.1.0
+  - tqdm
   requires_python: '>=3.10'
 - conda: https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-64-2.46.1-bootstrap_ha15bf96_3.conda
   sha256: c3111ef2fcc5372d3c9fc36116f571107f7cd5de94a0f443a803fc037a5aeea7

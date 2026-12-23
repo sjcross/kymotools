@@ -1,4 +1,5 @@
 import math
+import sys
 from typing import cast
 
 import numpy as np
@@ -52,7 +53,7 @@ class Detector:
         tracks: dict[int, Track] = {}
 
         frame: int
-        for frame in tqdm(range(image.shape[1])):
+        for frame in tqdm(range(image.shape[1]), file=sys.stdout):
             vals: np.ndarray = get_raw_profile(image, frame, self._half_t_w)
             frame_peaks, _ = self.fit_peaks(vals, frame)
 

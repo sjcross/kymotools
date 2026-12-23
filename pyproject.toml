@@ -1,6 +1,6 @@
 [project]
 name = "kymotools"
-version = "0.5.0"
+version = "0.5.1"
 authors = [{ name = "Stephen Cross", email = "stephen.cross@bristol.ac.uk" }]
 description = "Scripts for kymograph processing"
 readme = "README.md"
@@ -12,7 +12,7 @@ dependencies = [
     "scipy>=1.18.1,<2",
     "scipy-stubs>=1.18.1.1,<2",
     "tifffile>=2021.1.8",
-    "tqdm>=4.1.0",
+    "tqdm>=4.70.1,<5",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",

@@ -115,7 +115,7 @@ def read_track_data(
             # Skipping header
             try:
                 int(line[0])
-            except TypeError:
+            except (IndexError, TypeError, ValueError):
                 continue
 
             if len(line) == 0:
